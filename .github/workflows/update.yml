@@ -1,0 +1,34 @@
+name: Update HOE Schedule
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # Запуск кожні 15 хвилин
+  workflow_dispatch: # Дозволяє запускати вручну кнопкою
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Run parser
+        run: python parser.py
+
+      - name: Commit and push if changed
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add schedule.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update schedule" && git push)
