@@ -16,24 +16,22 @@ def parse_schedule():
     soup = BeautifulSoup(response.text, "html.parser")
     text = soup.get_text(separator="\n")
 
-    # Витягуємо дату графіка (наприклад, 14.12.2026)
     date_match = re.search(r"(\d{2}\.\d{2}\.\d{4})", text)
     schedule_date = date_match.group(1) if date_match else ""
 
-    # Витягуємо час оновлення з сайту (наприклад, оновлення, 17:00)
     update_match = re.search(r"оновлення,\s*(\d{2}:\d{2})", text, re.IGNORECASE)
     site_updated = update_match.group(1) if update_match else ""
 
-    # Шукаємо всі рядки виду: "Підчерга 3.1 – 13:00-18:00; 21:00-24:00."
     queue_pattern = re.compile(r"Підчерга\s+(\d\.\d)\s*[–—-]\s*([^\n\.]+)")
     queues = {}
 
     for match in queue_pattern.finditer(text):
         queue_id = match.group(1)
+        if queue_id in queues:
+            continue
         raw_intervals = match.group(2).strip()
         
         intervals = []
-        # Знаходимо всі пари часу ЧЧ:ХХ-ЧЧ:ХХ
         for time_match in re.finditer(r"(\d{2}:\d{2})\s*[–—-]\s*(\d{2}:\d{2})", raw_intervals):
             intervals.append({
                 "start": time_match.group(1),
@@ -41,7 +39,6 @@ def parse_schedule():
             })
         queues[queue_id] = intervals
 
-    # Сортуємо підчерги по порядку (1.1, 1.2 ... 6.2)
     sorted_queues = dict(sorted(queues.items(), key=lambda x: [int(p) for p in x[0].split(".")]))
 
     kyiv_tz = timezone(timedelta(hours=2))
